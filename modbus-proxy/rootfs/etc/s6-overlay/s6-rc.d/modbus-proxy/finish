@@ -1,0 +1,12 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# The proxy is the only service: when it ends, stop the container with its
+# exit code, so that the Supervisor notices and can start the app again.
+code="${1}"
+if [ "${code}" -eq 256 ]; then
+    # ended by a signal
+    code=$((128 + ${2}))
+fi
+bashio::log.info "modbus-proxy ended (exit code ${code})"
+echo "${code}" > /run/s6-linux-init-container-results/exitcode
+exec /run/s6/basedir/bin/halt

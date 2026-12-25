@@ -1,0 +1,123 @@
+configuration:
+  devices:
+    name: Geräte
+    description: >-
+      Mehrere Modbus-Geräte, jedes mit eigenem Port. Ist diese Liste gesetzt,
+      gelten die drei Einzelgerät-Optionen darunter nicht.
+    fields:
+      upstreamhost:
+        name: Adresse des Geräts
+        description: Name oder IP-Adresse des Modbus-Geräts.
+      upstreamport:
+        name: Port des Geräts
+        description: Modbus-TCP-Port des Geräts, meist 502.
+      listenport:
+        name: Eigener Port
+        description: >-
+          Port, mit dem sich die Clients verbinden. Muss auch im Abschnitt
+          Netzwerk eingeschaltet sein.
+      connection_time:
+        name: Wartezeit nach dem Verbinden
+        description: Sekunden Wartezeit nach dem Verbinden, für dieses Gerät.
+      timeout:
+        name: Zeitlimit
+        description: Sekunden Wartezeit auf eine Antwort, für dieses Gerät.
+      attempts:
+        name: Versuche
+        description: Wie oft eine Anfrage versucht wird, für dieses Gerät.
+      cache_ttl:
+        name: Zwischenspeicher-Zeit
+        description: >-
+          Sekunden, in denen ein Lesewert aus dem Speicher beantwortet wird,
+          für dieses Gerät.
+  upstreamhost:
+    name: Adresse des Geräts
+    description: Name oder IP-Adresse des Modbus-Geräts.
+  upstreamport:
+    name: Port des Geräts
+    description: Modbus-TCP-Port des Geräts, meist 502.
+  listenport:
+    name: Eigener Port
+    description: Port, mit dem sich die Clients verbinden. Am besten 502 lassen.
+  connection_time:
+    name: Wartezeit nach dem Verbinden
+    description: >-
+      Sekunden Wartezeit nach dem Verbinden mit dem Gerät vor der ersten
+      Anfrage.
+  timeout:
+    name: Zeitlimit
+    description: Sekunden Wartezeit auf eine Antwort des Geräts.
+  attempts:
+    name: Versuche
+    description: >-
+      Wie oft eine Anfrage versucht wird, bevor der Client keine Antwort
+      bekommt. Das Gerät ist höchstens Zeitlimit × Versuche blockiert.
+  timeouts_before_reconnect:
+    name: Verpasste Antworten bis zum Neuverbinden
+    description: >-
+      Wie viele Antworten in Folge ausbleiben dürfen, bevor sich der Proxy
+      neu mit dem Gerät verbindet. 1 verbindet nach jeder verpassten Antwort
+      neu. 3 für Geräte, die auf einer neuen Verbindung langsam antworten,
+      etwa Huawei-Dongles.
+  reconnect_delay:
+    name: Wartezeit vor dem Neuverbinden
+    description: Sekunden Wartezeit vor dem Neuverbinden nach einem Fehler.
+  request_delay:
+    name: Wartezeit zwischen Anfragen
+    description: Sekunden Wartezeit zwischen zwei Anfragen an das Gerät.
+  rewrite_transaction_id:
+    name: Anfragen nummerieren
+    description: >-
+      Der Proxy nummeriert die Anfragen an das Gerät selbst. So wird eine
+      verspätete Antwort nie für die Antwort auf eine spätere Anfrage
+      gehalten. Die Clients bekommen ihre eigene Nummer zurück. Am besten
+      eingeschaltet lassen.
+  error_reply:
+    name: Fehlerantwort
+    description: >-
+      Antwortet das Gerät nicht, bekommt der Client einen Modbus-Fehler (0x0B)
+      und bleibt verbunden. Ausgeschaltet wird die Verbindung des Clients
+      getrennt.
+  cache_ttl:
+    name: Zwischenspeicher-Zeit
+    description: >-
+      Ein Lesewert, der vor weniger als so vielen Sekunden beantwortet wurde,
+      kommt aus dem Speicher und wird nicht erneut beim Gerät abgefragt.
+      0 schaltet den Zwischenspeicher aus.
+  clients:
+    name: Clients
+    description: >-
+      Einstellungen für einzelne Clients, nach ihrer Adresse. Home Assistant
+      auf demselben Rechner hat die Adresse dieses Rechners.
+    fields:
+      host:
+        name: Adresse des Clients
+        description: IP-Adresse des Clients.
+      cache_ttl:
+        name: Zwischenspeicher-Zeit
+        description: >-
+          Zwischenspeicher-Zeit für diesen Client in Sekunden. 0 heisst: Dieser
+          Client bekommt immer einen frischen Wert.
+      priority:
+        name: Vorrang
+        description: >-
+          Wer zuerst bedient wird, wenn mehrere Clients auf das Gerät warten.
+  stats_interval:
+    name: Abstand der Zusammenfassung
+    description: >-
+      Sekunden zwischen zwei Zusammenfassungen im Protokoll: Anfragen,
+      Antworten aus dem Zwischenspeicher und Auslastung des Geräts.
+      0 schaltet die Zusammenfassung aus.
+  loglevel:
+    name: Protokollstufe
+    description: Wie viel ins Protokoll geschrieben wird.
+network:
+  502/tcp: Modbus-Port (erstes Gerät)
+  503/tcp: Modbus-Port (weiteres Gerät)
+  504/tcp: Modbus-Port (weiteres Gerät)
+  505/tcp: Modbus-Port (weiteres Gerät)
+  506/tcp: Modbus-Port (weiteres Gerät)
+  507/tcp: Modbus-Port (weiteres Gerät)
+  508/tcp: Modbus-Port (weiteres Gerät)
+  509/tcp: Modbus-Port (weiteres Gerät)
+  510/tcp: Modbus-Port (weiteres Gerät)

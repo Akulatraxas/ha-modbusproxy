@@ -1,0 +1,115 @@
+configuration:
+  devices:
+    name: Devices
+    description: >-
+      Several modbus devices, each with its own listen port. If this list is
+      set, the three single device options below are not used.
+    fields:
+      upstreamhost:
+        name: Device address
+        description: Host name or IP address of the modbus device.
+      upstreamport:
+        name: Device port
+        description: Modbus TCP port of the device, usually 502.
+      listenport:
+        name: Listen port
+        description: >-
+          Port the clients connect to. Must also be enabled in the network
+          section.
+      connection_time:
+        name: Delay after connecting
+        description: Seconds to wait after connecting, for this device.
+      timeout:
+        name: Timeout
+        description: Seconds to wait for a reply, for this device.
+      attempts:
+        name: Attempts
+        description: How often a request is tried, for this device.
+      cache_ttl:
+        name: Cache time
+        description: Seconds a read is answered from memory, for this device.
+  upstreamhost:
+    name: Device address
+    description: Host name or IP address of the modbus device.
+  upstreamport:
+    name: Device port
+    description: Modbus TCP port of the device, usually 502.
+  listenport:
+    name: Listen port
+    description: Port the clients connect to. Best left at 502.
+  connection_time:
+    name: Delay after connecting
+    description: >-
+      Seconds to wait after connecting to the device before the first request.
+  timeout:
+    name: Timeout
+    description: Seconds to wait for a reply from the device.
+  attempts:
+    name: Attempts
+    description: >-
+      How often a request is tried before the client gets no answer. The
+      device is blocked for timeout × attempts at most.
+  timeouts_before_reconnect:
+    name: Missed replies before reconnecting
+    description: >-
+      How many replies in a row may be missed before the proxy connects to the
+      device again. 1 reconnects after every missed reply. Use 3 for devices
+      which answer slowly on a new connection, such as Huawei dongles.
+  reconnect_delay:
+    name: Delay before reconnecting
+    description: Seconds to wait before connecting again after a failure.
+  request_delay:
+    name: Delay between requests
+    description: Seconds to wait between two requests to the device.
+  rewrite_transaction_id:
+    name: Number the requests
+    description: >-
+      The proxy numbers the requests to the device itself, so a late reply is
+      never taken for the reply to a later request. Clients get their own
+      number back. Best left on.
+  error_reply:
+    name: Error reply
+    description: >-
+      If the device does not answer, the client gets a modbus error (0x0B) and
+      stays connected. If off, the connection of the client is closed.
+  cache_ttl:
+    name: Cache time
+    description: >-
+      A read which was answered less than this many seconds ago is answered
+      from memory and not sent to the device again. 0 switches the cache off.
+  clients:
+    name: Clients
+    description: >-
+      Settings for single clients, by their address. Home Assistant on the
+      same machine has the address of that machine.
+    fields:
+      host:
+        name: Client address
+        description: IP address of the client.
+      cache_ttl:
+        name: Cache time
+        description: >-
+          Cache time for this client in seconds. 0 means this client always
+          gets a fresh value.
+      priority:
+        name: Priority
+        description: >-
+          Who is served first when several clients wait for the device.
+  stats_interval:
+    name: Summary interval
+    description: >-
+      Seconds between two summaries in the log: requests, answers from the
+      cache and how busy the device was. 0 switches the summary off.
+  loglevel:
+    name: Log level
+    description: How much is written to the log.
+network:
+  502/tcp: Modbus listen port (first device)
+  503/tcp: Modbus listen port (additional device)
+  504/tcp: Modbus listen port (additional device)
+  505/tcp: Modbus listen port (additional device)
+  506/tcp: Modbus listen port (additional device)
+  507/tcp: Modbus listen port (additional device)
+  508/tcp: Modbus listen port (additional device)
+  509/tcp: Modbus listen port (additional device)
+  510/tcp: Modbus listen port (additional device)
