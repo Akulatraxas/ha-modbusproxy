@@ -1,6 +1,6 @@
 name: "modbus-proxy"
 description: "Proxy for Accessing modbus systems. Allows multiple client connections"
-version: "1.1.0"
+version: "1.2.0"
 slug: "modbus_proxy"
 arch:
   - aarch64
@@ -15,6 +15,15 @@ options:
   listenport: 502
   connection_time: 0.1
   timeout: 10
+  attempts: 2
+  timeouts_before_reconnect: 1
+  reconnect_delay: 0
+  request_delay: 0
+  rewrite_transaction_id: true
+  error_reply: false
+  cache_ttl: 0
+  clients: []
+  stats_interval: 0
   loglevel: "INFO"
 schema:
   devices:
@@ -23,11 +32,25 @@ schema:
       listenport: int
       connection_time: float?
       timeout: int?
+      attempts: int(1,)?
+      cache_ttl: float(0,)?
   upstreamhost: str?
   upstreamport: int?
   listenport: int?
   connection_time: float?
   timeout: int?
+  attempts: int(1,)?
+  timeouts_before_reconnect: int(1,)?
+  reconnect_delay: float(0,)?
+  request_delay: float(0,)?
+  rewrite_transaction_id: bool?
+  error_reply: bool?
+  cache_ttl: float(0,)?
+  clients:
+    - host: str
+      cache_ttl: float(0,)?
+      priority: list(high|normal|low)?
+  stats_interval: int(0,)?
   loglevel: list(INFO|DEBUG|ERROR)
 ports:
   502/tcp: 502
@@ -39,13 +62,3 @@ ports:
   508/tcp: null
   509/tcp: null
   510/tcp: null
-ports_description:
-  502/tcp: "Modbus listen port (first device)"
-  503/tcp: "Modbus listen port (additional device)"
-  504/tcp: "Modbus listen port (additional device)"
-  505/tcp: "Modbus listen port (additional device)"
-  506/tcp: "Modbus listen port (additional device)"
-  507/tcp: "Modbus listen port (additional device)"
-  508/tcp: "Modbus listen port (additional device)"
-  509/tcp: "Modbus listen port (additional device)"
-  510/tcp: "Modbus listen port (additional device)"

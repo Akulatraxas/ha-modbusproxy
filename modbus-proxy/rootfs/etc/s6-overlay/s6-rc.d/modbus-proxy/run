@@ -1,0 +1,115 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# Writes the configuration of modbus-proxy from the app options and starts it
+
+set +x
+
+CONFIG_FILE=/tmp/modbus-proxy.yaml
+
+CONFIG_TIMEOUT=$(bashio::config 'timeout' '10')
+CONFIG_CONNECTIONTIME=$(bashio::config 'connection_time' '0')
+CONFIG_LOGLEVEL=$(bashio::config 'loglevel' 'INFO')
+CONFIG_ATTEMPTS=$(bashio::config 'attempts' '2')
+CONFIG_CACHE_TTL=$(bashio::config 'cache_ttl' '0')
+CONFIG_STATS_INTERVAL=$(bashio::config 'stats_interval' '0')
+CONFIG_TIMEOUTS_BEFORE_RECONNECT=$(bashio::config 'timeouts_before_reconnect' '1')
+CONFIG_RECONNECT_DELAY=$(bashio::config 'reconnect_delay' '0')
+CONFIG_REQUEST_DELAY=$(bashio::config 'request_delay' '0')
+CONFIG_REWRITE_TRANSACTION_ID=true
+if bashio::config.false 'rewrite_transaction_id'; then
+    CONFIG_REWRITE_TRANSACTION_ID=false
+fi
+CONFIG_ERROR_REPLY=false
+if bashio::config.true 'error_reply'; then
+    CONFIG_ERROR_REPLY=true
+fi
+
+# Settings per client address, the same for every device
+CLIENTS=""
+if bashio::config.has_value 'clients'; then
+    for i in $(bashio::config 'clients|keys'); do
+        CLIENT_HOST=$(bashio::config "clients[${i}].host")
+        CLIENT_CACHE_TTL=$(bashio::config "clients[${i}].cache_ttl" '')
+        CLIENT_PRIORITY=$(bashio::config "clients[${i}].priority" 'normal')
+        CLIENTS="${CLIENTS}      \"${CLIENT_HOST}\":"$'\n'
+        CLIENTS="${CLIENTS}        priority: ${CLIENT_PRIORITY}"$'\n'
+        if [ -n "${CLIENT_CACHE_TTL}" ] && [ "${CLIENT_CACHE_TTL}" != "null" ]; then
+            CLIENTS="${CLIENTS}        cache_ttl: ${CLIENT_CACHE_TTL}"$'\n'
+        fi
+    done
+fi
+
+echo "Preparing to run modbus-proxy"
+
+echo "devices:" > "${CONFIG_FILE}"
+
+add_device() {
+    local host=$1
+    local port=$2
+    local listen=$3
+    local timeout=$4
+    local connection_time=$5
+    local attempts=$6
+    local cache_ttl=$7
+
+    echo "Device: ${host}:${port} -> listening on 0:${listen} (timeout: ${timeout}s, connection_time: ${connection_time}s, attempts: ${attempts}, cache: ${cache_ttl}s)"
+
+    cat >> "${CONFIG_FILE}" <<EOF
+  - modbus:
+      url: ${host}:${port}
+      timeout: ${timeout}
+      connection_time: ${connection_time}
+      attempts: ${attempts}
+      timeouts_before_reconnect: ${CONFIG_TIMEOUTS_BEFORE_RECONNECT}
+      reconnect_delay: ${CONFIG_RECONNECT_DELAY}
+      request_delay: ${CONFIG_REQUEST_DELAY}
+      rewrite_transaction_id: ${CONFIG_REWRITE_TRANSACTION_ID}
+    listen:
+      bind: 0:${listen}
+    cache_ttl: ${cache_ttl}
+    error_reply: ${CONFIG_ERROR_REPLY}
+    stats_interval: ${CONFIG_STATS_INTERVAL}
+EOF
+    if [ -n "${CLIENTS}" ]; then
+        echo "    clients:" >> "${CONFIG_FILE}"
+        printf '%s' "${CLIENTS}" >> "${CONFIG_FILE}"
+    fi
+}
+
+if bashio::config.has_value 'devices'; then
+    for i in $(bashio::config 'devices|keys'); do
+        DEVICE_HOST=$(bashio::config "devices[${i}].upstreamhost")
+        DEVICE_PORT=$(bashio::config "devices[${i}].upstreamport")
+        DEVICE_LISTEN=$(bashio::config "devices[${i}].listenport")
+        DEVICE_TIMEOUT=$(bashio::config "devices[${i}].timeout" "${CONFIG_TIMEOUT}")
+        DEVICE_CONNECTIONTIME=$(bashio::config "devices[${i}].connection_time" "${CONFIG_CONNECTIONTIME}")
+        DEVICE_ATTEMPTS=$(bashio::config "devices[${i}].attempts" "${CONFIG_ATTEMPTS}")
+        DEVICE_CACHE_TTL=$(bashio::config "devices[${i}].cache_ttl" "${CONFIG_CACHE_TTL}")
+        add_device "${DEVICE_HOST}" "${DEVICE_PORT}" "${DEVICE_LISTEN}" "${DEVICE_TIMEOUT}" "${DEVICE_CONNECTIONTIME}" "${DEVICE_ATTEMPTS}" "${DEVICE_CACHE_TTL}"
+    done
+else
+    CONFIG_HOST=$(bashio::config 'upstreamhost')
+    CONFIG_PORT=$(bashio::config 'upstreamport')
+    CONFIG_LISTENPORT=$(bashio::config 'listenport')
+    add_device "${CONFIG_HOST}" "${CONFIG_PORT}" "${CONFIG_LISTENPORT}" "${CONFIG_TIMEOUT}" "${CONFIG_CONNECTIONTIME}" "${CONFIG_ATTEMPTS}" "${CONFIG_CACHE_TTL}"
+fi
+
+cat >> "${CONFIG_FILE}" <<EOF
+logging:
+  version: 1
+  formatters:
+    standard:
+      format: "%(asctime)s %(levelname)8s %(name)s: %(message)s"
+  handlers:
+    console:
+      class: logging.StreamHandler
+      formatter: standard
+  root:
+    handlers: ['console']
+    level: ${CONFIG_LOGLEVEL}
+EOF
+
+echo "Generated Config"
+cat "${CONFIG_FILE}"
+
+exec /srv/venv/bin/modbus-proxy -c "${CONFIG_FILE}"

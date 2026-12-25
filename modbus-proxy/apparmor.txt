@@ -1,0 +1,75 @@
+#include <tunables/global>
+
+profile modbus_proxy flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Capabilities
+  file,
+  signal (send) set=(kill,term,int,hup,cont),
+
+  # S6 overlay
+  /init ix,
+  /bin/** ix,
+  /usr/bin/** ix,
+  /run/{s6,s6-rc*,service}/** ix,
+  /package/** ix,
+  /command/** ix,
+  /etc/services.d/** rwix,
+  /etc/cont-init.d/** rwix,
+  /etc/cont-finish.d/** rwix,
+  /etc/s6-overlay/** rwix,
+  /run/{,**} rwk,
+  /dev/tty rw,
+
+  # Bashio
+  /usr/lib/bashio/** ix,
+  /tmp/** rwk,
+
+  # Bashio reads the options from the Supervisor
+  network inet stream,
+  network inet dgram,
+  network inet6 stream,
+  network inet6 dgram,
+
+  # Access to options.json and other files within the app
+  /data/** rw,
+
+  # Start new profile for the proxy
+  /srv/venv/bin/modbus-proxy cx -> modbus_proxy_service,
+
+  profile modbus_proxy_service flags=(attach_disconnected,mediate_deleted) {
+    #include <abstractions/base>
+
+    # Receive signals from S6 overlay
+    signal (receive) peer=*_modbus_proxy,
+
+    # Clients and the modbus device, name lookup
+    network inet stream,
+    network inet dgram,
+    network inet6 stream,
+    network inet6 dgram,
+    network netlink raw,
+
+    # The proxy and its python
+    /srv/venv/bin/modbus-proxy r,
+    /srv/venv/bin/python* mrix,
+    /usr/bin/python3* mrix,
+    /srv/venv/** mr,
+    /usr/lib/python3*/** mr,
+    /usr/lib/lib*.so* mr,
+    /lib/** mr,
+
+    # Its configuration, written at every start
+    /tmp/modbus-proxy.yaml r,
+
+    # Name lookup and time zone
+    /etc/hosts r,
+    /etc/resolv.conf r,
+    /etc/nsswitch.conf r,
+    /etc/services r,
+    /etc/localtime r,
+    /usr/share/zoneinfo/** r,
+    /etc/ssl/openssl.cnf r,
+    /dev/tty rw,
+  }
+}

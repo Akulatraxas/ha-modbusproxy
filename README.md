@@ -38,6 +38,40 @@ Notes:
 - When the `devices` list is set, the single device options (`upstreamhost`, `upstreamport`, `listenport`) are ignored. Without a `devices` list the add-on behaves exactly as before.
 - Each `listenport` must be unique and must also be enabled in the Network section of the add-on. Ports 502 to 510 are available there; map each one you use to the same number as the `listenport` of the device.
 
+### Slow device, several clients
+A modbus device answers one request at a time. If several clients ask a slow device the same things, they wait for each other. These options help. All are off by default.
+
+```yaml
+cache_ttl: 30                  # seconds; repeated reads are answered from memory
+attempts: 2                    # how often a request is tried
+timeouts_before_reconnect: 3   # keep the connection after a missed reply
+reconnect_delay: 0             # seconds to wait before connecting again
+request_delay: 0               # seconds between two requests
+rewrite_transaction_id: true   # the proxy numbers the requests itself
+error_reply: false             # tell clients when the device did not answer
+stats_interval: 300            # seconds; log a summary
+clients:                       # exceptions, by client address
+  - host: 192.168.1.10
+    cache_ttl: 0       # always asks the device
+    priority: high     # is served before the others
+```
+
+- **cache_ttl**: a read answered less than this many seconds ago is not sent to the device again. A write empties the cache. `0` means off.
+- **clients**: settings for one client address. A client with `cache_ttl: 0` always gets a fresh value. `priority` is `high`, `normal` or `low` and decides who is served first when several clients wait. Home Assistant on the same machine has the address of that machine.
+- **attempts**: how often a request is tried before the client gets no answer. The device is blocked for `timeout` × `attempts` at most. Keep `2` for Huawei dongles: they often ignore the first request on a new connection.
+- **timeouts_before_reconnect**: missed replies in a row before the proxy connects again. `1` closes the connection after every missed reply, as before. A Huawei dongle needs more than a minute before it answers on a new connection: use `3` there.
+- **reconnect_delay**, **request_delay**: pauses for devices which need a moment before the next connection or request.
+- **rewrite_transaction_id**: the proxy numbers the requests to the device itself, so a late reply can never be taken for the reply to a later request. Clients get their own number back. Leave it on.
+- **error_reply**: if the device did not answer, the client gets a modbus error (0x0B) and stays connected. Without it the client's connection is closed, as before.
+- **stats_interval**: logs how many requests came in, how many were answered from the cache and how busy the device was.
+- Give a client which needs exact, current values (for example one that compares a clock) `cache_ttl: 0`.
+- A late reply from the device is dropped and no longer handed to the next client.
+- An error reply with a wrong length (seen on Marstek batteries) no longer blocks all clients until the timeout.
+
+`cache_ttl` and `attempts` can also be set per device in the `devices` list.
+
+All options are described in the **Documentation** tab of the app and in [DOCS.md](modbus-proxy/DOCS.md).
+
 ### Configuration Tab
 <img width="382" alt="image" src="https://user-images.githubusercontent.com/103323/163730831-3b757097-c47f-4420-aebe-9fd357b12db4.png">
 
